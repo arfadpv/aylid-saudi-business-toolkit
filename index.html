@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aylid | Saudi Business Toolkit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:#123d35;font:16px/1.5 Arial,sans-serif}
+main,header{width:min(94%,950px);margin:auto}header,nav,.row,.field,.brand,.actions{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}header{padding:20px 0;border-bottom:1px solid #ccdcd6}
+.brand{font-size:22px;font-weight:800;letter-spacing:2px}svg{width:36px}
+button,input,select{font:inherit;color:inherit;border:1px solid #c6d6ce;background:white;border-radius:10px;padding:10px 15px;max-width:100%}
+button,select{cursor:pointer}button{font-weight:600}button:hover{border-color:#178766}button[aria-pressed=true]{background:#10594c;color:white}
+h1{font-size:clamp(29px,5vw,48px);letter-spacing:-.035em;line-height:1.15;margin:44px 0 12px}
+:lang(ar){letter-spacing:normal}p,footer{color:#536d65;margin:0 0 24px}nav{flex-wrap:wrap;gap:7px}
+article{margin:20px 0;display:grid;grid-template-columns:1fr 1fr;background:white;border-radius:22px;box-shadow:0 8px 32px #143e3010;overflow:hidden}
+section,aside{padding:clamp(20px,4vw,38px);min-width:0}
+aside{background:radial-gradient(ellipse at top right,#226953,transparent 68%),#093e36;color:white}
+label{font-weight:bold;display:block;margin-bottom:8px}.field,select{margin-bottom:21px;width:100%}
+.field{position:relative}.field span{position:absolute;right:14px;font-size:14px;color:#62766e}
+input{width:100%;padding-right:56px;font-size:19px;font-variant-numeric:tabular-nums}
+small{font-size:14px;color:#507166}aside small{color:#b7e4d3}strong{display:block;font-size:clamp(24px,4vw,39px);color:#bcf99c;margin:4px 0 22px;overflow-wrap:anywhere}
+.row{padding:13px 0;border-top:1px solid #ffffff38;flex-wrap:wrap}.actions{margin-top:20px;flex-wrap:wrap}
+.actions button{background:#c2f99e;color:#103e34;border:0}.actions button+button{background:transparent;border:1px solid #82b9a5;color:white}
+footer{font-size:14px}a{color:inherit}#error{color:#ffc9bc}textarea{width:100%}
+@media(max-width:690px){article{grid-template-columns:1fr}nav button{padding:9px;font-size:14px}h1{margin-top:26px}}
+@media print{nav,button,.actions{display:none}aside{background:white}aside,aside small,strong{color:black}article{box-shadow:none}}
+</style>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#10594c"/><path d="M6 31 19 8h5L12 31zM18 31l7-13 9 13z" fill="#c2f99e"/></svg> AYLID</div><button id="language">العربية</button></header>
+<main><h1></h1><p></p><nav></nav>
+<article><section id="fields"></section><aside><div id="result" aria-live="polite"></div>
+<div class="actions"><button id="copy"></button><button id="print"></button></div><textarea hidden readonly rows="6"></textarea></aside></article>
+<footer></footer></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+let ar=false, tab=0, summary='';
+const t=(en,arabic)=>ar?arabic:en;
+const defaults=()=>[['1000','15',0],['800','1000',0],['1000','10','15']];
+let data=defaults();
+const names=()=>[t('VAT','الضريبة'),t('Profit margin','هامش الربح'),t('Discount','الخصم')];
+const vat=t=>t?'نسبة الضريبة':'VAT rate';
+function labels(){
+ return [[t('Amount','المبلغ'),vat(ar)],[t('Cost excluding VAT','التكلفة قبل الضريبة'),t('Selling price excluding VAT','سعر البيع قبل الضريبة')],[t('List price excluding VAT','السعر الأصلي قبل الضريبة'),t('Discount rate','نسبة الخصم'),vat(ar)]][tab];
+}
+function draw(){
+ document.documentElement.lang=ar?'ar':'en';
+ document.documentElement.dir=ar?'rtl':'ltr';
+ $('#language').textContent=t('العربية','English');
+ $('h1').textContent=t('Saudi Business Toolkit','أدوات الأعمال السعودية');
+ $('p').textContent=t('Check your figures before sending a quote. All amounts are in Saudi riyals.','راجع الأرقام قبل إرسال عرض السعر. جميع المبالغ بالريال السعودي.');
+ $('nav').innerHTML=names().map((n,i)=>'<button aria-pressed="'+(tab===i)+'">'+n+'</button>').join('');
+ document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{tab=i;draw()});
+ $('#fields').innerHTML=(tab===0?'<label for="mode">'+t('Calculation','طريقة الحساب')+'</label><select id="mode"><option>'+t('Add VAT to a net price','إضافة الضريبة إلى السعر')+'</option><option>'+t('Extract VAT from a total','استخراج الضريبة من الإجمالي')+'</option></select>':'')+
+ labels().map((n,i)=>'<label for="v'+i+'">'+n+'</label><div class="field" dir="ltr"><input inputmode="decimal" maxlength="18" id="v'+i+'"><span>'+(i&&tab!==1?'%':'SAR')+'</span></div>').join('')+
+ '<button id="reset">'+t('Reset example','استعادة المثال')+'</button>';
+ if(!tab){$('#mode').selectedIndex=data[0][2];$('#mode').onchange=e=>{data[0][2]=e.target.selectedIndex;update()}}
+ document.querySelectorAll('input').forEach((v,i)=>{v.value=data[tab][i];v.oninput=()=>{data[tab][i]=v.value;update()}});
+ $('#reset').onclick=()=>{data[tab]=defaults()[tab];draw()};
+ $('#print').textContent=t('Print / PDF','طباعة / PDF');
+ $('footer').innerHTML=t('Estimates only. Confirm the applicable rate with ','النتائج تقديرية. تحقق من النسبة المناسبة لدى ')+'<a href="https://zatca.gov.sa/en/RulesRegulations/VAT/Pages/About-Vat.aspx">'+t('ZATCA','هيئة الزكاة والضريبة والجمارك')+'</a>. '+t('Inputs stay in this browser tab.','تبقى البيانات في علامة التبويب هذه.');
+ update();
+}
+// Parse money as halalas and rates as hundredths of a percentage point.
+function parse(s){
+ s=s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replaceAll('٬',',');
+ if(!/^(?:\d{1,12}|\d{1,3}(?:,\d{3}){1,3})(?:\.\d{1,2})?$/.test(s))return null;
+ const [a,b='']=s.replaceAll(',','').split('.');
+ return BigInt(a)*100n+BigInt(b.padEnd(2,'0'));
+}
+const round=(a,b)=>(a+b/2n)/b;
+function fmt(x){
+ const n=x<0n?-x:x;
+ return (x<0n?'-':'')+(n/100n).toLocaleString('en-US')+'.'+String(n%100n).padStart(2,'0');
+}
+function calculate(){
+ const [a,b,c]=labels().map((_,i)=>parse(data[tab][i]));
+ if(a===null||b===null||c===null||tab!==1&&b>10000n||c>10000n)return [];
+ const money=x=>'SAR '+fmt(x);
+ const rate=(x,y)=>y?(x<0n?'-':'')+fmt(round((x<0n?-x:x)*10000n,y))+'%':'—';
+ if(tab===1)return [[t('Gross profit','إجمالي الربح'),money(b-a)],[t('Gross margin','هامش الربح الإجمالي'),rate(b-a,b)],[t('Markup on cost','الزيادة على التكلفة'),rate(b-a,a)]];
+ const extract=tab===0&&data[0][2]===1;
+ const discount=tab===2?round(a*b,10000n):0n;
+ const net=extract?round(a*10000n,10000n+b):a-discount;
+ const tax=extract?a-net:round(net*(c??b),10000n);
+ const rows=[[t('Total including VAT','الإجمالي شامل الضريبة'),money(net+tax)],[t('Price before VAT','السعر قبل الضريبة'),money(net)],[t('VAT amount','قيمة الضريبة'),money(tax)]];
+ if(tab===2)rows.push([t('Discount saved','قيمة الخصم'),money(discount)]);
+ if(extract)rows.unshift(rows.splice(1,1)[0]);
+ return rows;
+}
+function update(){
+ const rows=calculate();
+ $('textarea').hidden=true;
+ $('#copy').textContent=t('Copy summary','نسخ الملخص');
+ $('.actions').hidden=!rows.length;
+ $('.actions').style.display=rows.length?'':'none';
+ if(!rows.length){$('#result').innerHTML='<div id="error">'+t('Enter non-negative values with up to 12 whole digits and 2 decimals. Rates must be 0–100%.','أدخل قيماً غير سالبة بحد أقصى ١٢ رقماً صحيحاً ومنزلتين عشريتين. النسب بين ٠ و١٠٠٪.')+'</div>';return}
+ const [[label,value],...rest]=rows;
+ $('#result').innerHTML='<small>'+label+'</small><strong><bdi dir="ltr">'+value+'</bdi></strong>'+rest.map(([k,v])=>'<div class="row"><span>'+k+'</span><bdi dir="ltr">'+v+'</bdi></div>').join('')+(tab===1&&rows.some(r=>r[1]==='—')?'<small>'+t('A dash means the denominator is zero.','تشير الشرطة إلى أن المقام يساوي صفراً.')+'</small>':'');
+ summary=[names()[tab],...labels().map((l,i)=>l+' '+fmt(parse(data[tab][i]))+(i&&tab!==1?'%':' SAR')),...rows.map(r=>r.join(' '))].join('\n');
+}
+$('#language').onclick=()=>{ar=!ar;draw()};
+$('#print').onclick=()=>window.print();
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary);$('#copy').textContent=t('Copied','تم النسخ')}catch{const el=$('textarea');el.value=summary;el.hidden=false;el.select()}};
+draw();
+</script></html>
